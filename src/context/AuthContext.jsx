@@ -1,21 +1,6 @@
 import { useState } from "react";
 import { AuthContext } from "./AuthContextState";
-import {
-  DEMO_ROLE_OPTIONS,
-  registerAccount,
-  verifyCredentials,
-} from "./authStorage";
-
-function validateDemoRole(demoRole) {
-  if (demoRole && !DEMO_ROLE_OPTIONS.includes(demoRole)) {
-    throw new Error("Choose a valid demo role.");
-  }
-}
-
-function applyDemoRole(user, demoRole) {
-  validateDemoRole(demoRole);
-  return demoRole ? { ...user, role: demoRole } : user;
-}
+import { registerAccount, verifyCredentials } from "./authStorage";
 
 async function postAuthRequest(path, payload, fallbackMessage) {
   let response;
@@ -88,16 +73,14 @@ export function AuthProvider({ children }) {
     phone,
     otp,
     otpVerificationId,
-    demoRole,
   }) {
     if (demoMode) {
       const account = await verifyCredentials(email, password);
       if (!account) {
         throw new Error("Incorrect email or password.");
       }
-      const demoUser = applyDemoRole(account, demoRole);
-      setUser(demoUser);
-      return demoUser;
+      setUser(account);
+      return account;
     }
 
     const payload = { email, password };
@@ -152,13 +135,11 @@ export function AuthProvider({ children }) {
     );
   }
 
-  async function signup({ fullName, email, password, inviteCode, demoRole }) {
+  async function signup({ fullName, email, password, inviteCode }) {
     if (demoMode) {
-      validateDemoRole(demoRole);
       const newUser = await registerAccount({ fullName, email, password });
-      const demoUser = applyDemoRole(newUser, demoRole);
-      setUser(demoUser);
-      return { pending: false, user: demoUser };
+      setUser(newUser);
+      return { pending: false, user: newUser };
     }
 
     const data = await postAuthRequest(
