@@ -1,9 +1,14 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useAuth } from "../../context/useAuth";
-import { EMAIL_ERROR_MESSAGE, isAllowedEmail } from "../../context/authStorage";
+import {
+  DEMO_ROLE_OPTIONS,
+  EMAIL_ERROR_MESSAGE,
+  isAllowedEmail,
+} from "../../context/authStorage";
+import { DEMO_COMPANY_DIRECTORY } from "../../data/demoCompanyDirectory.js";
 import "./AuthPage.css";
 
-const SAMPLE_USER_NAME = "Hellington Vunganayi";
+const SAMPLE_USER_NAME = DEMO_COMPANY_DIRECTORY[0]?.fullName || "Demo User";
 const MIN_PASSWORD_LENGTH = 8;
 const PHONE_PATTERN = /^\+[1-9]\d{7,14}$/;
 const CAPTCHA_CHARACTERS =
@@ -12,6 +17,7 @@ const CAPTCHA_CHARACTERS =
 const EMPTY_VALUES = {
   fullName: "",
   email: "",
+  demoRole: "Developer",
   inviteCode: "",
   phone: "",
   otp: "",
@@ -238,7 +244,7 @@ function normalizePhone(phone) {
   return phone.replace(/[\s()-]/g, "");
 }
 
-function validate(mode, values) {
+function validate(mode, values, demoMode = false) {
   const errors = {};
 
   if (mode === "signup" && !values.fullName.trim()) {
@@ -252,7 +258,7 @@ function validate(mode, values) {
     errors.email = EMAIL_ERROR_MESSAGE;
   }
 
-  if (mode === "signup" && !values.inviteCode.trim()) {
+  if (mode === "signup" && !demoMode && !values.inviteCode.trim()) {
     errors.inviteCode = "Enter the invite code from your department.";
   }
 
@@ -440,6 +446,7 @@ function TextCaptcha({ onVerify }) {
 
 export default function AuthPage({ onAuthenticated }) {
   const {
+    demoMode,
     login,
     requestPasswordReset,
     requestPhoneOtp,
@@ -465,7 +472,7 @@ export default function AuthPage({ onAuthenticated }) {
     status.type === "sending-otp" ||
     status.type === "sending-reset";
   const isSignup = mode === "signup";
-  const errors = validate(mode, values);
+  const errors = validate(mode, values, demoMode);
   const fieldId = (name) => `${uid}-${name}`;
   const visibleError = (name) =>
     touched[name] || submitted ? errors[name] : "";
@@ -522,7 +529,7 @@ export default function AuthPage({ onAuthenticated }) {
     if (isLoading) return;
 
     setSubmitted(true);
-    const currentErrors = validate(mode, values);
+    const currentErrors = validate(mode, values, demoMode);
     const firstInvalid = Object.keys(currentErrors)[0];
     if (firstInvalid) {
       formRef.current?.elements[firstInvalid]?.focus();
@@ -537,6 +544,7 @@ export default function AuthPage({ onAuthenticated }) {
           email: values.email.trim(),
           password: values.password,
           inviteCode: values.inviteCode.trim(),
+          ...(demoMode ? { demoRole: values.demoRole } : {}),
         });
 
         if (result?.pending) {
@@ -564,6 +572,7 @@ export default function AuthPage({ onAuthenticated }) {
         phone: normalizePhone(values.phone),
         otp: values.otp.trim(),
         otpVerificationId,
+        ...(demoMode ? { demoRole: values.demoRole } : {}),
       });
       setStatus({
         type: "success",
@@ -741,12 +750,16 @@ export default function AuthPage({ onAuthenticated }) {
           <div className="fts-auth__pitch" key={mode}>
             <h1 className="fts-auth__headline">
               {isSignup
-                ? "Join your team and move great ideas forward."
+                ? demoMode
+                  ? "Create a local demo account and preview each team role."
+                  : "Join your team and move great ideas forward."
                 : "One place to track every feature, from idea to release."}
             </h1>
             <p className="fts-auth__subhead">
               {isSignup
-                ? "Request internal access with your department invite and connect to the projects assigned to you."
+                ? demoMode
+                  ? "Choose an employee from the local demo directory, create a password, and select the role you want to test."
+                  : "Request internal access with your department invite and connect to the projects assigned to you."
                 : "Pick up where your team left off and see the features assigned to you."}
             </p>
             <ul className="fts-auth__points">
@@ -799,7 +812,9 @@ export default function AuthPage({ onAuthenticated }) {
                 </h2>
                 <p className="fts-auth__lead">
                   {isSignup
-                    ? "For department members with an invite code. New accounts need approval, then you’ll see the projects you’re assigned to."
+                    ? demoMode
+                      ? "Local preview only: use a listed demo employee and choose a role to test."
+                      : "For department members with an invite code. New accounts need approval, then you’ll see the projects you’re assigned to."
                     : "Use your department email to continue to the Feature Tracking System."}
                 </p>
               </header>
@@ -850,6 +865,63 @@ export default function AuthPage({ onAuthenticated }) {
                 ref={formRef}
                 role="tabpanel"
               >
+                {demoMode && (
+                  <label className="fts-auth__demo-field" htmlFor={fieldId("demoRole")}>
+                    <span className="fts-auth__label">
+                      {isSignup ? "Create demo account as" : "Preview role"}
+                    </span>
+                    <select
+                      className="fts-auth__demo-select"
+                      disabled={isLoading}
+                      id={fieldId("demoRole")}
+                      name="demoRole"
+                      onChange={handleChange}
+                      value={values.demoRole}
+                    >
+                      {DEMO_ROLE_OPTIONS.map((role) => (
+                        <option key={role} value={role}>
+                          {role}
+                        </option>
+                      ))}
+                    </select>
+                    <small>
+                      Demo role selection only works in local preview; the live API controls roles.
+                    </small>
+                  </label>
+                )}
+                {isSignup && demoMode && (
+                  <label className="fts-auth__demo-field" htmlFor={fieldId("demoProfile")}>
+                    <span className="fts-auth__label">Demo employee profile</span>
+                    <select
+                      className="fts-auth__demo-select"
+                      disabled={isLoading}
+                      id={fieldId("demoProfile")}
+                      onChange={(event) => {
+                        const employee = DEMO_COMPANY_DIRECTORY.find(
+                          (entry) => entry.email === event.target.value,
+                        );
+                        if (!employee) return;
+                        setValues((current) => ({
+                          ...current,
+                          fullName: employee.fullName,
+                          email: employee.email,
+                        }));
+                        setStatus({ type: "idle" });
+                      }}
+                      value={values.email}
+                    >
+                      <option value="">Select a listed employee</option>
+                      {DEMO_COMPANY_DIRECTORY.map((employee) => (
+                        <option key={employee.email} value={employee.email}>
+                          {employee.fullName} · {employee.email}
+                        </option>
+                      ))}
+                    </select>
+                    <small>
+                      Selecting a profile fills the exact name and email required for local demo registration.
+                    </small>
+                  </label>
+                )}
                 {isSignup && (
                   <AuthField
                     autoComplete="name"
@@ -879,7 +951,7 @@ export default function AuthPage({ onAuthenticated }) {
                   type="email"
                   value={values.email}
                 />
-                {isSignup && (
+                {isSignup && !demoMode && (
                   <AuthField
                     autoComplete="off"
                     disabled={isLoading}

@@ -1,5 +1,10 @@
 import { useState } from "react";
 import Icon from "../Icon/Icon";
+import {
+  calculateImpactScore,
+  getImpactScope,
+  getPriorityForScope,
+} from "../../utils/requestWorkflow";
 import "./NewRequestModal.css";
 
 function NewRequestModal({
@@ -12,24 +17,49 @@ function NewRequestModal({
 }) {
   const [title, setTitle] = useState("");
   const [system, setSystem] = useState(systems[0] || "Payroll Management System");
-  const [priority, setPriority] = useState("Medium");
   const [requester, setRequester] = useState(defaultRequester);
+  const [businessImpact, setBusinessImpact] = useState(3);
+  const [affectedUsers, setAffectedUsers] = useState("department");
+  const [urgency, setUrgency] = useState("normal");
+  const [impactedSystems, setImpactedSystems] = useState([]);
+  const impactScore = calculateImpactScore({ businessImpact, affectedUsers, urgency });
+  const suggestedScope = getImpactScope(impactScore);
 
   if (!isOpen) return null;
+
+  const toggleImpactedSystem = (impactedSystem) => {
+    setImpactedSystems((current) =>
+      current.includes(impactedSystem)
+        ? current.filter((entry) => entry !== impactedSystem)
+        : [...current, impactedSystem],
+    );
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!title.trim()) return;
+    const createdAt = new Date().toISOString();
     onAdd({
       id: nextId,
       title: title.trim(),
       system,
-      priority,
+      priority: getPriorityForScope(suggestedScope),
       status: "Pending",
       requester: requester.trim() || "System Admin",
-      createdAt: new Date().toISOString(),
+      createdAt,
+      businessImpact,
+      affectedUsers,
+      urgency,
+      impactScore,
+      suggestedScope,
+      impactedSystems: impactedSystems.filter((entry) => entry !== system),
+      stageHistory: [{ stage: "Submitted", occurredAt: createdAt }],
     });
     setTitle("");
+    setBusinessImpact(3);
+    setAffectedUsers("department");
+    setUrgency("normal");
+    setImpactedSystems([]);
     onClose();
   };
 
@@ -77,14 +107,61 @@ function NewRequestModal({
             </label>
 
             <label className="filter-field">
-              <span>Priority Level</span>
-              <select value={priority} onChange={(e) => setPriority(e.target.value)}>
-                <option value="High">High</option>
-                <option value="Medium">Medium</option>
-                <option value="Low">Low</option>
+              <span>Business Impact</span>
+              <select
+                value={businessImpact}
+                onChange={(e) => setBusinessImpact(Number(e.target.value))}
+              >
+                <option value={1}>1 - Minimal</option>
+                <option value={2}>2 - Low</option>
+                <option value={3}>3 - Moderate</option>
+                <option value={4}>4 - High</option>
+                <option value={5}>5 - Critical</option>
               </select>
             </label>
           </div>
+
+          <div className="modal-row">
+            <label className="filter-field">
+              <span>Affected Users</span>
+              <select value={affectedUsers} onChange={(e) => setAffectedUsers(e.target.value)}>
+                <option value="department">Department</option>
+                <option value="company">Company-wide</option>
+              </select>
+            </label>
+
+            <label className="filter-field">
+              <span>Urgency</span>
+              <select value={urgency} onChange={(e) => setUrgency(e.target.value)}>
+                <option value="low">Low</option>
+                <option value="normal">Normal</option>
+                <option value="high">High</option>
+              </select>
+            </label>
+          </div>
+
+          <div className="impact-score-preview" aria-live="polite">
+            <strong>{impactScore}/100</strong>
+            <span>{suggestedScope} change suggested</span>
+            <small>
+              Impact: up to 45 points · Reach: 15 or 30 · Urgency: 5, 15, or 25.
+              Minor &lt;50, Moderate 50-74, Major 75+.
+            </small>
+          </div>
+
+          <fieldset className="impacted-systems">
+            <legend>Other impacted systems</legend>
+            {systems.filter((entry) => entry !== system).map((entry) => (
+              <label key={entry}>
+                <input
+                  type="checkbox"
+                  checked={impactedSystems.includes(entry)}
+                  onChange={() => toggleImpactedSystem(entry)}
+                />
+                <span>{entry}</span>
+              </label>
+            ))}
+          </fieldset>
 
           <label className="filter-field">
             <span>Requested By</span>

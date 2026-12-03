@@ -2,8 +2,8 @@ export const DEVELOPER_DEPARTMENT = "Developers of Projects";
 
 export const DEMO_COMPANY_DIRECTORY = [
   {
-    fullName: "Demo Developer One",
-    email: "developer.one@omnicontact.biz",
+    fullName: "Eunice Chikondo",
+    email: "Eunice@omnicontact.biz",
     department: DEVELOPER_DEPARTMENT,
   },
   {

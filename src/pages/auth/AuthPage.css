@@ -534,6 +534,37 @@
   gap: 18px;
 }
 
+.fts-auth__demo-field {
+  display: grid;
+  gap: 6px;
+}
+
+.fts-auth__demo-select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1.5px solid var(--fts-border);
+  border-radius: 10px;
+  background: var(--fts-white);
+  color: var(--fts-ink);
+  font: inherit;
+}
+
+.fts-auth__demo-select:focus-visible {
+  outline: 3px solid rgba(18, 80, 196, 0.3);
+  outline-offset: 2px;
+}
+
+.fts-auth__demo-select:disabled {
+  background: #f5f7fa;
+  cursor: not-allowed;
+}
+
+.fts-auth__demo-field small {
+  color: var(--fts-ink-soft);
+  font-size: 0.82rem;
+}
+
 .fts-auth__field {
   display: grid;
   gap: 6px;
