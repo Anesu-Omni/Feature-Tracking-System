@@ -6,6 +6,12 @@ import {
 // Demo-only account store. Production authentication must happen on a server.
 
 export const ALLOWED_EMAIL_DOMAINS = ["omnicontact.biz", "econet.co.zw"];
+export const DEMO_ROLE_OPTIONS = [
+  "Developer",
+  "Project Leader",
+  "Supervisor",
+  "Project Manager",
+];
 export const EMAIL_ERROR_MESSAGE =
   "Use your @omnicontact.biz or @econet.co.zw email, such as john.doe@econet.co.zw.";
 

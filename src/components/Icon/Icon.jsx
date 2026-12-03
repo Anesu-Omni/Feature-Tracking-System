@@ -1,6 +1,13 @@
 import "./Icon.css";
 
 const paths = {
+  alert: (
+    <>
+      <path d="M12 3 2.8 19a1.5 1.5 0 0 0 1.3 2.2h15.8a1.5 1.5 0 0 0 1.3-2.2L12 3Z" />
+      <path d="M12 9v4M12 17h.01" />
+    </>
+  ),
+  bolt: <path d="m13 2-3 8h7l-6 12 2-9H6l7-11Z" />,
   activity: <path d="M22 12h-4l-3 9L9 3l-3 9H2" />,
   check: (
     <>
@@ -12,6 +19,12 @@ const paths = {
     <>
       <circle cx="12" cy="12" r="9" />
       <path d="M12 7v5l3 2" />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M16 3v4M8 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01" />
     </>
   ),
   dashboard: (
@@ -78,6 +91,25 @@ const paths = {
   ),
   close: <path d="M18 6 6 18M6 6l12 12" />,
   menu: <path d="M3 12h18M3 6h18M3 18h18" />,
+  monitor: (
+    <>
+      <rect x="3" y="4" width="18" height="13" rx="2" />
+      <path d="M8 21h8M12 17v4" />
+    </>
+  ),
+  play: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m10 8 6 4-6 4V8Z" />
+    </>
+  ),
+  shield: (
+    <>
+      <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" />
+      <path d="m9 12 2 2 4-4" />
+    </>
+  ),
+  star: <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z" />,
 };
 
 function Icon({ name }) {

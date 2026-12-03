@@ -1,42 +1,3 @@
-export const ROLE_PRESETS = [
-  {
-    label: "Project Manager (Oversight)",
-    user: {
-      fullName: "Department Boss",
-      role: "Admin",
-      position: "Project Manager",
-      assignedProjectIds: ["all"],
-    },
-  },
-  {
-    label: "Supervisor (Operations & QA)",
-    user: {
-      fullName: "Eunice Chikondo",
-      role: "Admin",
-      position: "Supervisor",
-      assignedProjectIds: ["all"],
-    },
-  },
-  {
-    label: "Project Leader (Coordination)",
-    user: {
-      fullName: "Anesu",
-      role: "Admin",
-      position: "Project Leader",
-      assignedProjectIds: ["Payroll Management System", "HR Management System"],
-    },
-  },
-  {
-    label: "Developer (Execution)",
-    user: {
-      fullName: "Hellington Vunganayi",
-      role: "Developer",
-      position: null,
-      assignedProjectIds: ["Payroll Management System"],
-    },
-  },
-];
-
 export function getRoleLabel(user) {
   if (!user) return "Guest";
   if (user.role === "Admin" && user.position) return user.position;
@@ -54,27 +15,28 @@ export function getPermissions(user) {
   const isSupervisor = effectiveRole === "supervisor";
   const isLeader = effectiveRole === "project leader";
   const isDev = effectiveRole === "developer";
+  const isReadOnlyOversight = isPM || isSupervisor;
 
   return {
     isPM,
     isSupervisor,
     isLeader,
     isDev,
-    isReadOnlyOversight: isPM,
+    isReadOnlyOversight,
     canViewRequests: isPM || isSupervisor || isLeader || isDev,
-    canViewAllRequests: isPM || isSupervisor || isLeader,
+    canViewAllRequests: isReadOnlyOversight || isLeader,
     canViewSystems: true,
-    canViewUsers: isPM || isSupervisor || isLeader,
-    canViewReports: isPM || isSupervisor || isLeader,
-    canViewSettings: isSupervisor || isLeader,
-    canCreateRequest: isSupervisor || isLeader || isDev,
-    canApproveMinorModerate: isSupervisor || isLeader,
-    canApproveMajor: isSupervisor,
-    canAssignDeveloper: isSupervisor || isLeader,
-    canUpdateProgress: isSupervisor || isLeader || isDev,
-    canVerifyAndComplete: isSupervisor,
-    canDeleteRequest: isSupervisor,
-    canManageSystems: isSupervisor,
-    canManageUsers: isSupervisor,
+    canViewUsers: isReadOnlyOversight || isLeader,
+    canViewReports: isReadOnlyOversight || isLeader,
+    canViewSettings: isLeader,
+    canCreateRequest: isLeader || isDev,
+    canApproveMinorModerate: isLeader,
+    canApproveMajor: isLeader,
+    canAssignDeveloper: isLeader,
+    canUpdateProgress: isLeader || isDev,
+    canVerifyAndComplete: isLeader,
+    canDeleteRequest: false,
+    canManageSystems: false,
+    canManageUsers: false,
   };
 }

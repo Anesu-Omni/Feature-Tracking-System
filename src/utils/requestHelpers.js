@@ -31,7 +31,18 @@ export function getAvailableMonths(requests) {
 }
 
 export function exportToCSV(rows) {
-  const headers = ["ID", "Title", "System", "Priority", "Status", "Requester", "Created Date"];
+  const headers = [
+    "ID",
+    "Title",
+    "System",
+    "Impacted Systems",
+    "Impact Score",
+    "Suggested Scope",
+    "Priority",
+    "Status",
+    "Requester",
+    "Created Date",
+  ];
   const csvContent = [
     headers.join(","),
     ...rows.map((r) =>
@@ -39,6 +50,9 @@ export function exportToCSV(rows) {
         r.id,
         `"${r.title.replace(/"/g, '""')}"`,
         `"${r.system}"`,
+        `"${(r.impactedSystems || []).join("; ").replace(/"/g, '""')}"`,
+        r.impactScore ?? "",
+        r.suggestedScope || "",
         r.priority,
         r.status,
         `"${r.requester || ""}"`,
