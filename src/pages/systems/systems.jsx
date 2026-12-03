@@ -119,49 +119,83 @@ function Systems({ requests, systems, onViewSystemRequests, permissions, now }) 
 
   return (
     <section className="systems-grid">
-      {systems.map((sys) => {
-        const sysReqs = requests.filter((r) => r.system === sys);
-        const completedCount = sysReqs.filter((r) => r.status === "Completed").length;
-        const openCount = sysReqs.filter((r) => r.status !== "Completed").length;
-        const completionPercentage = sysReqs.length
-          ? Math.round((completedCount / sysReqs.length) * 100)
-          : 0;
-        return (
-          <div className="content-card system-card" key={sys}>
+      <div className="systems-summary">
+        <span>
+          <small>Systems monitored</small>
+          <strong>{systems.length}</strong>
+        </span>
+        <span>
+          <small>Healthy</small>
+          <strong>{healthyCount}</strong>
+        </span>
+        <span>
+          <small>Needs attention</small>
+          <strong>{attentionSystems.length}</strong>
+        </span>
+        <span>
+          <small>Total requests</small>
+          <strong>{totalRequests}</strong>
+          <em>{scopeLabel}</em>
+        </span>
+      </div>
+
+      <div className="systems-cards">
+        {systemSummaries.map((system) => (
+          <div className="content-card system-card" key={system.name}>
             <div className="system-card-top">
               <div className="stat-icon blue"><Icon name="systems" /></div>
-              <span className={`status ${completionPercentage === 100 && sysReqs.length ? "completed" : "in-progress"}`}>
-                {sysReqs.length ? `${completedCount}/${sysReqs.length} implemented` : "No features"}
-              </span>
+              <span className={`system-health is-${system.healthTone}`}><i /> {system.health}</span>
             </div>
-            <h3>{sys}</h3>
+            <h3>{system.name}</h3>
             <p className="sys-meta">
-              Total Features: <strong>{sysReqs.length}</strong> • Incomplete: <strong>{openCount}</strong>
+              Total Features: <strong>{system.total}</strong> • Open: <strong>{system.open}</strong>
+              {" "}• Awaiting approval: <strong>{system.awaitingApproval}</strong>
+              {" "}• Overdue: <strong>{system.overdue}</strong>
             </p>
             <div className="system-progress-label">
               <span>Implementation progress</span>
-              <strong>{completionPercentage}%</strong>
+              <strong>{system.resolution}%</strong>
             </div>
             <div
-              aria-label={`${sys} feature implementation progress`}
+              aria-label={`${system.name} feature implementation progress`}
               aria-valuemax="100"
               aria-valuemin="0"
-              aria-valuenow={completionPercentage}
+              aria-valuenow={system.resolution}
               className="system-progress-track"
               role="progressbar"
             >
               <div
                 className="system-progress-fill"
-                style={{ width: `${completionPercentage}%` }}
+                style={{ width: `${system.resolution}%` }}
               />
             </div>
             <button
               type="button"
               className="view-all secondary"
-              onClick={() => onViewSystemRequests(sys)}
+              onClick={() => openAnalytics(system.name)}
+            >
+              View Analytics
+            </button>
+            <button
+              type="button"
+              className="view-all secondary"
+              onClick={() => onViewSystemRequests(system.name)}
             >
               Filter System Requests
             </button>
+          </div>
+        ))}
+      </div>
+
+      <div className="systems-bottom">
+        <section className="systems-bottom-panel systems-risk-panel">
+          <header>
+            <div><Icon name="alert" /><h2>Systems at Risk</h2></div>
+            {attentionSystems.length > 3 && (
+              <button type="button" onClick={() => setShowAllRisks((visible) => !visible)}>
+                {showAllRisks ? "Show Less" : "View All"} <span aria-hidden="true">→</span>
+              </button>
+            )}
           </header>
           {attentionSystems.length ? (
             <ul>

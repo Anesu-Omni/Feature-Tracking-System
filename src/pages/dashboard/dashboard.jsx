@@ -1,9 +1,6 @@
 import { useState } from "react";
 import Icon from "../../components/Icon/Icon";
-import {
-  formatMonthLabel,
-  getMonthKey,
-} from "../../utils/requestHelpers";
+import { formatMonthLabel, getMonthKey } from "../../utils/requestHelpers";
 import {
   getCurrentWorkflowStage,
   getRequestScope,
@@ -21,6 +18,9 @@ function Dashboard({
   permissions,
   onOpenRequests,
   onDelete,
+  onStatusChange,
+  now,
+  onRefresh,
 }) {
   if (!permissions.isDev) {
     return (
@@ -38,6 +38,7 @@ function Dashboard({
       requests={requests}
       permissions={permissions}
       onOpenRequests={onOpenRequests}
+      onDelete={onDelete}
       onStatusChange={onStatusChange}
       now={now}
       onRefresh={onRefresh}
@@ -72,11 +73,70 @@ function formatDueDate(value, now) {
   });
 }
 
-  const requestCounts = requests.reduce(
-    (counts, r) => {
-      counts[r.status] = (counts[r.status] || 0) + 1;
-      return counts;
-    },
+function formatStageDateShort(value) {
+  const date = new Date(value);
+  return Number.isFinite(date.getTime())
+    ? date.toLocaleDateString("en", { month: "short", day: "numeric" })
+    : "";
+}
+
+function DashboardPanelHeading({ icon, title }) {
+  return (
+    <div className="developer-panel-heading">
+      <Icon name={icon} />
+      <h2>{title}</h2>
+    </div>
+  );
+}
+
+function PanelHeading({ icon, title, aside, action }) {
+  return (
+    <div className="admin-panel-heading">
+      <Icon name={icon} />
+      <h2>{title}</h2>
+      {aside && <span className="admin-panel-aside">{aside}</span>}
+      {action}
+    </div>
+  );
+}
+
+function DeveloperDashboard({
+  requests,
+  permissions,
+  onOpenRequests,
+  onStatusChange,
+  now,
+  onRefresh,
+}) {
+  const [monthFilter, setMonthFilter] = useState(() => getMonthKey(new Date(now)));
+  const [selectedRequestId, setSelectedRequestId] = useState("");
+
+  const monthOptions = [
+    ...new Set([
+      getMonthKey(new Date(now)),
+      ...requests
+        .map((request) => new Date(request.createdAt))
+        .filter((date) => Number.isFinite(date.getTime()))
+        .map(getMonthKey),
+    ]),
+  ].sort((a, b) => b.localeCompare(a));
+
+  const matchingMonth = (request, selectedMonth) =>
+    selectedMonth === "all" ||
+    getMonthKey(new Date(request.createdAt)) === selectedMonth;
+
+  const monthRequests = requests.filter((request) => matchingMonth(request, monthFilter));
+  const previousMonth = monthFilter === "all" ? "" : getPreviousMonthKey(monthFilter);
+  const previousMonthRequests = previousMonth
+    ? requests.filter((request) => matchingMonth(request, previousMonth))
+    : [];
+
+  const countStatus = (rows, status) =>
+    rows.filter((request) => request.status === status).length;
+  const overdueCount = (rows) =>
+    rows.filter((request) => getSlaInfo(request, now)?.overdue).length;
+
+  const statValues = [
     {
       title: "Completed",
       value: countStatus(monthRequests, "Completed"),
@@ -96,6 +156,7 @@ function formatDueDate(value, now) {
       view: { slaFilter: "Overdue" },
     },
   ];
+
   const progressCount = countStatus(monthRequests, "In Progress");
   const todoCount = countStatus(monthRequests, "Pending") + countStatus(monthRequests, "Approved");
   const testingCount = countStatus(monthRequests, "In Testing");
@@ -111,6 +172,7 @@ function formatDueDate(value, now) {
     donutStart += activeCount ? (item.value / activeCount) * 100 : 0;
     return `${item.color} ${start}% ${donutStart}%`;
   });
+
   const deadlines = monthRequests
     .map((request) => {
       const sla = getSlaInfo(request, now);
@@ -120,10 +182,12 @@ function formatDueDate(value, now) {
     .sort((a, b) => a.dueAt - b.dueAt)
     .slice(0, 3);
   const activities = getRecentActivity(monthRequests);
-  const selectedRequest = monthRequests.find((request) => request.id === selectedRequestId)
-    || monthRequests.find((request) => request.status !== "Completed")
-    || monthRequests[0]
-    || null;
+  const selectedRequest =
+    monthRequests.find((request) => request.id === selectedRequestId) ||
+    monthRequests.find((request) => request.status !== "Completed") ||
+    monthRequests[0] ||
+    null;
+
   const selectedStage = selectedRequest
     ? getCurrentWorkflowStage(selectedRequest)
     : "Submitted";
@@ -192,8 +256,7 @@ function formatDueDate(value, now) {
             </select>
           </label>
           <button type="button" className="developer-dashboard-refresh" onClick={onRefresh}>
-            <span aria-hidden="true">↻</span>
-            Refresh
+            <span aria-hidden="true">↻</span> Refresh
           </button>
         </div>
       </header>
@@ -244,10 +307,7 @@ function formatDueDate(value, now) {
                   : "conic-gradient(#e5ebf5 0% 100%)",
               }}
             >
-              <span>
-                <strong>{activeCount}</strong>
-                <small>Total</small>
-              </span>
+              <span><strong>{activeCount}</strong><small>Total</small></span>
             </div>
             <ul className="developer-status-legend">
               {statusData.map((item) => (
@@ -268,13 +328,7 @@ function formatDueDate(value, now) {
             <div className="developer-deadlines-table-wrap">
               <table className="developer-deadlines-table">
                 <thead>
-                  <tr>
-                    <th>Request ID</th>
-                    <th>Title</th>
-                    <th>Priority</th>
-                    <th>Due Date</th>
-                    <th>Status</th>
-                  </tr>
+                  <tr><th>Request ID</th><th>Title</th><th>Priority</th><th>Due Date</th><th>Status</th></tr>
                 </thead>
                 <tbody>
                   {deadlines.map(({ request, dueAt, overdue }) => (
@@ -394,23 +448,6 @@ function formatDueDate(value, now) {
   );
 }
 
-  const completionRate = requests.length
-    ? Math.round((requestCounts.Completed / requests.length) * 100)
-    : 0;
-  const currentMonthCompleted = currentMonthRequests.filter(
-    (request) => request.status === "Completed",
-  ).length;
-  const currentMonthCompletionRate = currentMonthRequests.length
-    ? Math.round((currentMonthCompleted / currentMonthRequests.length) * 100)
-    : 0;
-
-  const stats = [
-    { title: "Total Features", count: requests.length, view: { title: "All Feature Requests", monthFilter: "all" }, icon: "file", color: "blue" },
-    { title: "Pending", count: requestCounts.Pending, view: { title: "Pending Requests", status: "Pending", monthFilter: "all" }, icon: "clock", color: "orange" },
-    { title: "In Progress", count: requestCounts["In Progress"], view: { title: "In Progress Requests", status: "In Progress", monthFilter: "all" }, icon: "activity", color: "purple" },
-    { title: "Completed", count: requestCounts.Completed, subtext: `${completionRate}% rate`, view: { title: "Completed Requests", status: "Completed", monthFilter: "all" }, icon: "check", color: "green" },
-  ];
-
 function getTrendChange(current, previous, inverse = false) {
   if (!previous) return current ? { value: "New", direction: 1 } : { value: "0%", direction: 0 };
   const change = Math.round(((current - previous) / previous) * 100);
@@ -430,8 +467,8 @@ function getTrendPoints(requests, type, now, monthFilter) {
   const timestamps = requests
     .map((request) => new Date(request.createdAt).getTime())
     .filter(Number.isFinite);
-  const earliest = Math.min(...timestamps);
-  const latest = Math.max(...timestamps);
+  const earliest = timestamps.length ? Math.min(...timestamps) : 0;
+  const latest = timestamps.length ? Math.max(...timestamps) : 0;
 
   requests.forEach((request) => {
     const createdAt = new Date(request.createdAt);
@@ -520,6 +557,7 @@ function AdminDashboard({ requests, onOpenRequests, now, onRefresh }) {
   const [systemFilter, setSystemFilter] = useState("All");
   const [priorityFilter, setPriorityFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
+
   const monthOptions = [
     ...new Set([
       getMonthKey(new Date(now)),
@@ -549,6 +587,7 @@ function AdminDashboard({ requests, onOpenRequests, now, onRefresh }) {
     rows.filter((request) => getSlaInfo(request, now)?.overdue);
   const overdueCount = overdueRequests(filteredRequests).length;
   const previousOverdueCount = overdueRequests(previousRequests).length;
+
   const stats = [
     { title: "Total Requests", value: filteredRequests.length, previous: previousRequests.length, icon: "file", tone: "blue", trend: "total" },
     { title: "Pending", value: count(filteredRequests, "Pending"), previous: count(previousRequests, "Pending"), icon: "clock", tone: "orange", trend: "pending" },
@@ -556,6 +595,7 @@ function AdminDashboard({ requests, onOpenRequests, now, onRefresh }) {
     { title: "Completed", value: count(filteredRequests, "Completed"), previous: count(previousRequests, "Completed"), icon: "check", tone: "green", trend: "completed" },
     { title: "Overdue SLA", value: overdueCount, previous: previousOverdueCount, icon: "alert", tone: "red", trend: "overdue", inverse: true },
   ];
+
   const priorityData = ["High", "Medium", "Low"].map((priority) => ({
     priority,
     count: filteredRequests.filter((request) => request.priority === priority).length,
@@ -563,11 +603,17 @@ function AdminDashboard({ requests, onOpenRequests, now, onRefresh }) {
   }));
   const priorityTotal = priorityData.reduce((total, item) => total + item.count, 0);
   let donutProgress = 0;
-  const donutSegments = priorityData.map((item) => {
+  const prioritySegments = priorityData.map((item) => {
     const start = donutProgress;
     donutProgress += priorityTotal ? (item.count / priorityTotal) * 100 : 0;
     return `${item.color} ${start}% ${donutProgress}%`;
   });
+
+  const statusData = ["Pending", "Approved", "In Progress", "In Testing", "Completed"].map((status) => ({
+    status,
+    count: count(filteredRequests, status),
+  }));
+  const statusMax = Math.max(1, ...statusData.map((item) => item.count));
   const majorApprovals = filteredRequests.filter(
     (request) => request.status === "Pending" && getRequestScope(request) === "Major",
   );
@@ -577,6 +623,7 @@ function AdminDashboard({ requests, onOpenRequests, now, onRefresh }) {
   const majorChanges = filteredRequests.filter(
     (request) => getRequestScope(request) === "Major",
   ).length;
+
   const roster = AVAILABLE_DEVELOPERS;
   const workload = roster
     .map((developer, index) => ({
@@ -598,6 +645,7 @@ function AdminDashboard({ requests, onOpenRequests, now, onRefresh }) {
       request.status !== "Completed",
   ).length;
   const activities = getRecentActivity(filteredRequests);
+
   const openFilteredRequests = (filters = {}) => {
     onOpenRequests({
       month: monthFilter,
@@ -613,10 +661,7 @@ function AdminDashboard({ requests, onOpenRequests, now, onRefresh }) {
       <header className="admin-dashboard-header">
         <div className="admin-dashboard-title">
           <span className="admin-dashboard-title-icon"><Icon name="dashboard" /></span>
-          <div>
-            <h1>Dashboard</h1>
-            <p>Overview of feature requests and team performance.</p>
-          </div>
+          <div><h1>Dashboard</h1><p>Overview of feature requests and team performance.</p></div>
         </div>
         <div className="admin-dashboard-filters">
           <label className="admin-dashboard-select">
@@ -693,9 +738,7 @@ function AdminDashboard({ requests, onOpenRequests, now, onRefresh }) {
                     </small>
                   )}
                 </span>
-                <span className="admin-stat-caption">
-                  {change ? "vs last month" : "all selected dates"}
-                </span>
+                <span className="admin-stat-caption">{change ? "vs last month" : "all selected dates"}</span>
                 <Sparkline requests={filteredRequests} type={stat.trend} now={now} monthFilter={monthFilter} />
               </span>
             </button>
@@ -703,16 +746,43 @@ function AdminDashboard({ requests, onOpenRequests, now, onRefresh }) {
         })}
       </div>
 
-        <div className="progress-total">
-          Total requests this month: <strong>{currentMonthRequests.length}</strong> • Completion rate: <strong>{currentMonthCompletionRate}%</strong>
-        </div>
-      </section>
+      <div className="admin-dashboard-grid admin-dashboard-grid-charts">
+        <section className="admin-panel admin-priority-panel">
+          <PanelHeading icon="reports" title="Requests by Priority" aside="Distribution" />
+          <div className="admin-priority-content">
+            <div
+              className="admin-priority-donut"
+              role="img"
+              aria-label={`Priority distribution: ${priorityData.map((item) => `${item.priority} ${item.count}`).join(", ")}`}
+              style={{ background: priorityTotal ? `conic-gradient(${prioritySegments.join(", ")})` : "conic-gradient(#e5ebf5 0% 100%)" }}
+            >
+              <div><strong>{priorityTotal}</strong><span>Total</span></div>
+            </div>
+            <ul className="admin-priority-legend">
+              {priorityData.map((item) => (
+                <li key={item.priority}>
+                  <i style={{ backgroundColor: item.color }} />
+                  <span>{item.priority}</span>
+                  <strong>{item.count}</strong>
+                  <small>{priorityTotal ? `${((item.count / priorityTotal) * 100).toFixed(1)}%` : "0%"}</small>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
 
-      <section className="content-card requests-section">
-        <div className="section-header">
-          <div>
-            <h2>Recent Feature Requests</h2>
-            <p>Latest requests submitted in {monthLabel}</p>
+        <section className="admin-panel admin-status-panel">
+          <PanelHeading icon="activity" title="Requests by Status" aside="Live" />
+          <div className="admin-status-chart">
+            {statusData.map((item) => (
+              <div className="admin-status-bar-column tone-purple" key={item.status}>
+                <strong>{item.count}</strong>
+                <div className="admin-status-bar-track">
+                  <i style={{ height: `${Math.round((item.count / statusMax) * 100)}%` }} />
+                </div>
+                <small>{item.status}</small>
+              </div>
+            ))}
           </div>
         </section>
 
@@ -836,16 +906,6 @@ function Sparkline({ requests, type, now, monthFilter }) {
       <path d={`${areaPath} L100,32 L0,32 Z`} />
       <polyline points={points} />
     </svg>
-  );
-}
-
-        <RequestTable
-          requests={recentRequests}
-          permissions={permissions}
-          onDelete={onDelete}
-        />
-      </section>
-    </>
   );
 }
 
