@@ -13,8 +13,14 @@
   width: 100%;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 960px) {
   .main-content {
     padding: 18px;
+  }
+}
+
+@media (min-width: 768px) {
+  .app-shell {
+    padding-left: 280px;
   }
 }

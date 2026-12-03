@@ -248,7 +248,11 @@ function Workspace({ user, onLogout, logoutError }) {
         )}
 
         {screen === "settings" && permissions.canViewSettings && (
-          <Settings onResetData={handleResetDemoData} />
+          <Settings
+            onResetData={handleResetDemoData}
+            user={activeUser}
+            roleLabel={roleLabel}
+          />
         )}
       </main>
 

@@ -459,6 +459,20 @@
   .fts-side__board { display: none; }
 }
 
+@media (min-width: 768px) {
+  .drawer-backdrop {
+    display: none;
+  }
+
+  .fts-side {
+    transform: translateX(0);
+  }
+
+  .fts-side__close {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fts-side,
   .fts-side * {

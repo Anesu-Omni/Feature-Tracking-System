@@ -159,7 +159,13 @@
   text-align: center;
 }
 
-@media (max-width: 720px) {
+@media (min-width: 768px) {
+  .drawer-toggle-btn {
+    display: none;
+  }
+}
+
+@media (max-width: 960px) {
   .top-header {
     align-items: flex-start;
     flex-direction: column;
