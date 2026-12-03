@@ -273,13 +273,16 @@ function Workspace({ user, onLogout, logoutError, onRequestPasswordReset }) {
     const {
       slaFilter: selectedSlaFilter = "All",
       month,
+      monthFilter: legacyMonth,
       system,
       searchQuery: requestedSearch = "",
       ...requestFilters
     } = view;
     setRequestView({ title: "All Requests", status: "All", priority: "All", ...requestFilters });
     setSlaFilter(selectedSlaFilter);
-    setMonthFilter(month || (selectedSlaFilter === "Overdue" ? "all" : getMonthKey(new Date())));
+    setMonthFilter(
+      month || legacyMonth || (selectedSlaFilter === "Overdue" ? "all" : getMonthKey(new Date())),
+    );
     setSystemFilter(system || "All");
     setSearchQuery(requestedSearch);
     navigateTo("requests");
@@ -396,6 +399,7 @@ function Workspace({ user, onLogout, logoutError, onRequestPasswordReset }) {
             requests={roleScopedRequests}
             permissions={permissions}
             onOpenRequests={openRequests}
+            onDelete={handleDeleteRequest}
             onStatusChange={handleStatusChange}
             now={now}
             onRefresh={() => setNow(Date.now())}
@@ -427,9 +431,9 @@ function Workspace({ user, onLogout, logoutError, onRequestPasswordReset }) {
             slaFilter={slaFilter}
             onSlaFilterChange={handleSlaFilterChange}
             onBack={() => navigateTo("dashboard")}
+            onDelete={handleDeleteRequest}
             onStatusChange={handleStatusChange}
             onAssignDeveloper={handleAssignDeveloper}
-            onDelete={handleDeleteRequest}
             onProgressChange={handleProgressChange}
             onAddComment={handleAddComment}
             onCreateRequest={() => setIsModalOpen(true)}
@@ -463,7 +467,11 @@ function Workspace({ user, onLogout, logoutError, onRequestPasswordReset }) {
         )}
 
         {screen === "settings" && permissions.canViewSettings && (
-          <Settings onResetData={handleResetDemoData} />
+          <Settings
+            onResetData={handleResetDemoData}
+            user={user}
+            roleLabel={roleLabel}
+          />
         )}
       </main>
 

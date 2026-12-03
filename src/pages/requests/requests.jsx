@@ -26,8 +26,6 @@ function Requests({
   onSystemChange,
   onFilterChange,
   onBack,
-  onStatusChange,
-  onAssignDeveloper,
   onDelete,
   onProgressChange,
   onAddComment,
@@ -196,11 +194,6 @@ function Requests({
       <RequestTable
         requests={requests}
         permissions={permissions}
-        developers={developers}
-        developerWorkloads={developerWorkloads}
-        now={now}
-        onStatusChange={onStatusChange}
-        onAssignDeveloper={onAssignDeveloper}
         onDelete={onDelete}
       />
     </section>

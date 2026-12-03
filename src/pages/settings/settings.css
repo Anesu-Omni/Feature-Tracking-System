@@ -1,3 +1,352 @@
-/* Settings page styles.
-   Uses the shared .content-card, .section-header and .view-all styles from
-   src/index.css; add Settings-specific overrides here. */
+.settings-page {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  min-height: 580px;
+  overflow: hidden;
+  border: 1px solid #d6e0ec;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(17, 40, 68, 0.06);
+}
+
+.settings-sidebar {
+  padding: 24px 14px;
+  border-right: 1px solid #e3eaf2;
+  background: #f8fafd;
+}
+
+.settings-sidebar-heading {
+  margin: 0 10px 28px;
+}
+
+.settings-sidebar-heading > span {
+  color: #142c47;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.settings-sidebar-heading p {
+  margin-top: 5px;
+  color: #718198;
+  font-size: 12px;
+}
+
+.settings-nav-group {
+  margin-bottom: 24px;
+}
+
+.settings-nav-group h3 {
+  margin: 0 10px 8px;
+  color: #8795a8;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.settings-nav-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #53677e;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-nav-item .app-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.settings-nav-item:hover {
+  background: #edf2f8;
+  color: #142c47;
+}
+
+.settings-nav-item.is-active {
+  border-color: #dce6f2;
+  background: #eaf1fa;
+  color: #174b84;
+  font-weight: 650;
+}
+
+.settings-nav-item:focus-visible,
+.settings-switch:focus-visible {
+  outline: 3px solid #4388e8;
+  outline-offset: 2px;
+}
+
+.settings-content {
+  min-width: 0;
+  padding: 32px;
+}
+
+.settings-content-heading {
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #e8edf3;
+}
+
+.settings-content-heading h2 {
+  margin: 0 0 6px;
+  color: #142c47;
+  font-size: 21px;
+}
+
+.settings-content-heading p {
+  color: #718198;
+  font-size: 13px;
+}
+
+.settings-info-card,
+.settings-card {
+  border: 1px solid #e1e8f0;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.settings-info-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+}
+
+.settings-info-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: #edf4ff;
+  color: #1d5fa8;
+}
+
+.settings-info-icon .app-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.settings-info-card strong,
+.settings-data-card strong {
+  color: #142c47;
+  font-size: 14px;
+}
+
+.settings-info-card p,
+.settings-data-card p {
+  margin-top: 5px;
+  color: #718198;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.settings-status {
+  margin-left: auto;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: #e8f7ef;
+  color: #237a4b;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.settings-card {
+  padding: 0 18px;
+}
+
+.settings-preference {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 0;
+  border-bottom: 1px solid #edf1f5;
+}
+
+.settings-preference strong {
+  color: #263d56;
+  font-size: 13px;
+}
+
+.settings-preference p {
+  margin-top: 5px;
+  color: #718198;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.settings-switch {
+  display: flex;
+  flex: none;
+  width: 38px;
+  height: 22px;
+  align-items: center;
+  padding: 3px;
+  border: 0;
+  border-radius: 999px;
+  background: #cbd5e1;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.settings-switch span {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(17, 40, 68, 0.2);
+  transition: transform 0.15s ease;
+}
+
+.settings-switch.is-on {
+  background: #4388e8;
+}
+
+.settings-switch.is-on span {
+  transform: translateX(16px);
+}
+
+.settings-note {
+  padding: 14px 0;
+  color: #8795a8;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.settings-profile-card {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+  padding: 20px;
+}
+
+.settings-profile-avatar {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #4388e8;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.settings-profile-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 24px;
+}
+
+.settings-profile-details div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.settings-profile-details span {
+  color: #8795a8;
+  font-size: 11px;
+}
+
+.settings-profile-details strong {
+  overflow-wrap: anywhere;
+  color: #263d56;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.settings-profile-card .settings-note {
+  grid-column: 1 / -1;
+  padding: 0;
+}
+
+.settings-data-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 18px;
+}
+
+.settings-data-card .view-all {
+  flex: none;
+}
+
+@media (max-width: 1000px) {
+  .settings-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-sidebar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 18px;
+    border-right: 0;
+    border-bottom: 1px solid #e3eaf2;
+  }
+
+  .settings-sidebar-heading {
+    grid-column: 1 / -1;
+    margin-bottom: 14px;
+  }
+
+  .settings-nav-group {
+    margin-bottom: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .settings-sidebar {
+    display: block;
+    padding: 18px 12px;
+  }
+
+  .settings-sidebar-heading {
+    margin: 0 8px 16px;
+  }
+
+  .settings-nav-group {
+    margin-bottom: 14px;
+  }
+
+  .settings-nav-group:last-child {
+    margin-bottom: 0;
+  }
+
+  .settings-content {
+    padding: 22px 16px;
+  }
+
+  .settings-info-card,
+  .settings-data-card {
+    align-items: flex-start;
+  }
+
+  .settings-data-card {
+    flex-direction: column;
+  }
+
+  .settings-profile-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-profile-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-profile-card .settings-note {
+    grid-column: auto;
+  }
+}

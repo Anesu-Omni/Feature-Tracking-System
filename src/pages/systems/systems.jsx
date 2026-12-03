@@ -118,96 +118,49 @@ function Systems({ requests, systems, onViewSystemRequests, permissions, now }) 
   };
 
   return (
-    <section className="systems-page" aria-label="Monitored systems">
-      <p className="systems-scope-note">
-        <Icon name="shield" />
-        {scopeLabel}. Health indicators use request backlog and recorded SLAs; live system uptime is not monitored.
-      </p>
-
-      <div className="systems-summary-grid">
-        {[
-          { label: "Systems Monitored", value: systems.length, icon: "monitor", tone: "blue" },
-          { label: "Healthy Systems", value: healthyCount, icon: "check", tone: "green" },
-          { label: "Needs Attention", value: attentionSystems.length, icon: "alert", tone: "orange" },
-          { label: "Total System Requests", value: totalRequests, icon: "reports", tone: "purple" },
-        ].map((item) => (
-          <article className={`systems-summary-card is-${item.tone}`} key={item.label}>
-            <span><Icon name={item.icon} /></span>
-            <div><strong>{item.value}</strong><small>{item.label}</small></div>
-          </article>
-        ))}
-      </div>
-
-      <div className="systems-grid">
-        {systemSummaries.map((system) => (
-          <article className="system-card" key={system.name}>
-            <header className="system-card-header">
-              <span className="system-card-icon"><Icon name="systems" /></span>
-              <h2>{system.name}</h2>
-              <span
-                className={`system-health is-${system.healthTone}`}
-                title="Based on open backlog and recorded SLA deadlines, not live system uptime."
-              >
-                <i /> {system.health}
+    <section className="systems-grid">
+      {systems.map((sys) => {
+        const sysReqs = requests.filter((r) => r.system === sys);
+        const completedCount = sysReqs.filter((r) => r.status === "Completed").length;
+        const openCount = sysReqs.filter((r) => r.status !== "Completed").length;
+        const completionPercentage = sysReqs.length
+          ? Math.round((completedCount / sysReqs.length) * 100)
+          : 0;
+        return (
+          <div className="content-card system-card" key={sys}>
+            <div className="system-card-top">
+              <div className="stat-icon blue"><Icon name="systems" /></div>
+              <span className={`status ${completionPercentage === 100 && sysReqs.length ? "completed" : "in-progress"}`}>
+                {sysReqs.length ? `${completedCount}/${sysReqs.length} implemented` : "No features"}
               </span>
-            </header>
-
-            <div className="system-card-metrics">
-              {[
-                { label: "Total Requests", value: system.total },
-                { label: "Open Backlog", value: system.open },
-                { label: "Awaiting Approval", value: system.awaitingApproval },
-                { label: "Completed", value: system.completed },
-              ].map((item) => (
-                <div key={item.label}><strong>{item.value}</strong><span>{item.label}</span></div>
-              ))}
             </div>
-
-            <div className="system-card-insights">
-              <section className="system-impact">
-                <h3>Change Impact</h3>
-                <div className="system-impact-list">
-                  {system.impactCounts.map((item) => (
-                    <span className={`is-${item.scope.toLowerCase()}`} key={item.scope}>
-                      <Icon name={item.scope === "Minor" ? "check" : item.scope === "Moderate" ? "alert" : "bolt"} />
-                      <strong>{item.scope}</strong>
-                      <small>{item.count}</small>
-                    </span>
-                  ))}
-                </div>
-              </section>
-              <section className="system-resolution">
-                <h3>Backlog Resolution</h3>
-                <strong>{system.resolution}%</strong>
-                <span className="system-resolution-track">
-                  <i style={{ width: `${system.resolution}%` }} />
-                </span>
-                <small>{system.completed} Resolved · {system.open} Outstanding</small>
-              </section>
+            <h3>{sys}</h3>
+            <p className="sys-meta">
+              Total Features: <strong>{sysReqs.length}</strong> • Incomplete: <strong>{openCount}</strong>
+            </p>
+            <div className="system-progress-label">
+              <span>Implementation progress</span>
+              <strong>{completionPercentage}%</strong>
             </div>
-
-            <footer className="system-card-actions">
-              <button
-                type="button"
-                className="is-primary"
-                onClick={() => onViewSystemRequests(system.name)}
-              >
-                <Icon name="eye" /> View Details
-              </button>
-              <button type="button" onClick={() => openAnalytics(system.name)}>
-                <Icon name="reports" /> Analytics
-              </button>
-            </footer>
-          </article>
-        ))}
-      </div>
-
-      <div className="systems-bottom-grid">
-        <section className="systems-bottom-panel systems-risk-panel">
-          <header>
-            <div><Icon name="alert" /><h2>Systems at Risk</h2></div>
-            <button type="button" onClick={() => setShowAllRisks((visible) => !visible)}>
-              {showAllRisks ? "Show Less" : "View All"} <span aria-hidden="true">→</span>
+            <div
+              aria-label={`${sys} feature implementation progress`}
+              aria-valuemax="100"
+              aria-valuemin="0"
+              aria-valuenow={completionPercentage}
+              className="system-progress-track"
+              role="progressbar"
+            >
+              <div
+                className="system-progress-fill"
+                style={{ width: `${completionPercentage}%` }}
+              />
+            </div>
+            <button
+              type="button"
+              className="view-all secondary"
+              onClick={() => onViewSystemRequests(sys)}
+            >
+              Filter System Requests
             </button>
           </header>
           {attentionSystems.length ? (

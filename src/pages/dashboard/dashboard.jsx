@@ -20,9 +20,7 @@ function Dashboard({
   requests,
   permissions,
   onOpenRequests,
-  onStatusChange,
-  now,
-  onRefresh,
+  onDelete,
 }) {
   if (!permissions.isDev) {
     return (
@@ -74,59 +72,10 @@ function formatDueDate(value, now) {
   });
 }
 
-function DeveloperDashboard({
-  requests,
-  permissions,
-  onOpenRequests,
-  onStatusChange,
-  now,
-  onRefresh,
-}) {
-  const currentMonth = getMonthKey(new Date(now));
-  const [monthFilter, setMonthFilter] = useState(currentMonth);
-  const [selectedRequestId, setSelectedRequestId] = useState("");
-  const monthOptions = [
-    ...new Set([
-      currentMonth,
-      ...requests
-        .map((request) => new Date(request.createdAt))
-        .filter((date) => Number.isFinite(date.getTime()))
-        .map(getMonthKey),
-    ]),
-  ].sort((a, b) => b.localeCompare(a));
-  const monthRequests = requests.filter(
-    (request) =>
-      monthFilter === "all" ||
-      getMonthKey(new Date(request.createdAt)) === monthFilter,
-  );
-  const previousMonth = monthFilter === "all" ? "" : getPreviousMonthKey(monthFilter);
-  const previousMonthRequests = previousMonth
-    ? requests.filter(
-        (request) => getMonthKey(new Date(request.createdAt)) === previousMonth,
-      )
-    : [];
-  const countStatus = (rows, status) =>
-    rows.filter((request) => request.status === status).length;
-  const overdueCount = (rows) =>
-    rows.filter((request) => getSlaInfo(request, now)?.overdue).length;
-  const statValues = [
-    {
-      title: "My Assigned Requests",
-      value: monthRequests.length,
-      previous: previousMonthRequests.length,
-      icon: "requests",
-      tone: "blue",
-      inverse: false,
-      view: {},
-    },
-    {
-      title: "In Progress",
-      value: countStatus(monthRequests, "In Progress"),
-      previous: countStatus(previousMonthRequests, "In Progress"),
-      icon: "clock",
-      tone: "purple",
-      inverse: false,
-      view: { status: "In Progress" },
+  const requestCounts = requests.reduce(
+    (counts, r) => {
+      counts[r.status] = (counts[r.status] || 0) + 1;
+      return counts;
     },
     {
       title: "Completed",
@@ -445,18 +394,22 @@ function DeveloperDashboard({
   );
 }
 
-function formatStageDateShort(value) {
-  return `(${new Date(value).toLocaleDateString("en", { month: "short", day: "2-digit" })})`;
-}
+  const completionRate = requests.length
+    ? Math.round((requestCounts.Completed / requests.length) * 100)
+    : 0;
+  const currentMonthCompleted = currentMonthRequests.filter(
+    (request) => request.status === "Completed",
+  ).length;
+  const currentMonthCompletionRate = currentMonthRequests.length
+    ? Math.round((currentMonthCompleted / currentMonthRequests.length) * 100)
+    : 0;
 
-function DashboardPanelHeading({ icon, title }) {
-  return (
-    <header className="developer-panel-heading">
-      <Icon name={icon} />
-      <h2>{title}</h2>
-    </header>
-  );
-}
+  const stats = [
+    { title: "Total Features", count: requests.length, view: { title: "All Feature Requests", monthFilter: "all" }, icon: "file", color: "blue" },
+    { title: "Pending", count: requestCounts.Pending, view: { title: "Pending Requests", status: "Pending", monthFilter: "all" }, icon: "clock", color: "orange" },
+    { title: "In Progress", count: requestCounts["In Progress"], view: { title: "In Progress Requests", status: "In Progress", monthFilter: "all" }, icon: "activity", color: "purple" },
+    { title: "Completed", count: requestCounts.Completed, subtext: `${completionRate}% rate`, view: { title: "Completed Requests", status: "Completed", monthFilter: "all" }, icon: "check", color: "green" },
+  ];
 
 function getTrendChange(current, previous, inverse = false) {
   if (!previous) return current ? { value: "New", direction: 1 } : { value: "0%", direction: 0 };
@@ -750,69 +703,16 @@ function AdminDashboard({ requests, onOpenRequests, now, onRefresh }) {
         })}
       </div>
 
-      <div className="admin-dashboard-grid admin-dashboard-grid-charts">
-        <section className="admin-panel admin-priority-panel">
-          <PanelHeading icon="reports" title="Requests by Priority" />
-          <div className="admin-priority-content">
-            <div
-              className="admin-priority-donut"
-              style={{ background: priorityTotal ? `conic-gradient(${donutSegments.join(", ")})` : "conic-gradient(#e8eef6 0 100%)" }}
-              role="img"
-              aria-label={`Priority breakdown for ${priorityTotal} requests`}
-            >
-              <div><strong>{priorityTotal}</strong><span>Total</span></div>
-            </div>
-            <ul className="admin-priority-legend">
-              {priorityData.map((item) => (
-                <li key={item.priority}>
-                  <i style={{ backgroundColor: item.color }} />
-                  <span>{item.priority}</span>
-                  <strong>{item.count}</strong>
-                  <small>{priorityTotal ? ((item.count / priorityTotal) * 100).toFixed(1) : "0.0"}%</small>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
+        <div className="progress-total">
+          Total requests this month: <strong>{currentMonthRequests.length}</strong> • Completion rate: <strong>{currentMonthCompletionRate}%</strong>
+        </div>
+      </section>
 
-        <section className="admin-panel admin-status-panel">
-          <PanelHeading icon="activity" title="Request Status Overview" />
-          <div className="admin-status-chart">
-            {[
-              { label: "Completed", value: count(filteredRequests, "Completed"), tone: "green" },
-              { label: "In Progress", value: count(filteredRequests, "In Progress"), tone: "blue" },
-              { label: "Pending", value: count(filteredRequests, "Pending"), tone: "orange" },
-              { label: "Approved", value: count(filteredRequests, "Approved"), tone: "purple" },
-              { label: "Overdue", value: overdueCount, tone: "red" },
-            ].map((item) => {
-              const max = Math.max(
-                1,
-                count(filteredRequests, "Completed"),
-                count(filteredRequests, "In Progress"),
-                count(filteredRequests, "Pending"),
-                count(filteredRequests, "Approved"),
-                overdueCount,
-              );
-              return (
-                <button
-                  type="button"
-                  className={`admin-status-bar-column tone-${item.tone}`}
-                  key={item.label}
-                  onClick={() => openFilteredRequests(
-                    item.label === "Overdue"
-                      ? { slaFilter: "Overdue", month: "all" }
-                      : { status: item.label },
-                  )}
-                  title={`${item.label}: ${item.value}`}
-                >
-                  <strong>{item.value}</strong>
-                  <span className="admin-status-bar-track">
-                    <i style={{ height: `${item.value ? Math.max(5, (item.value / max) * 100) : 0}%` }} />
-                  </span>
-                  <small>{item.label}</small>
-                </button>
-              );
-            })}
+      <section className="content-card requests-section">
+        <div className="section-header">
+          <div>
+            <h2>Recent Feature Requests</h2>
+            <p>Latest requests submitted in {monthLabel}</p>
           </div>
         </section>
 
@@ -939,14 +839,13 @@ function Sparkline({ requests, type, now, monthFilter }) {
   );
 }
 
-function PanelHeading({ icon, title, aside, action }) {
-  return (
-    <header className="admin-panel-heading">
-      <Icon name={icon} />
-      <h2>{title}</h2>
-      {aside && <span className="admin-panel-aside">{aside}</span>}
-      {action}
-    </header>
+        <RequestTable
+          requests={recentRequests}
+          permissions={permissions}
+          onDelete={onDelete}
+        />
+      </section>
+    </>
   );
 }
 

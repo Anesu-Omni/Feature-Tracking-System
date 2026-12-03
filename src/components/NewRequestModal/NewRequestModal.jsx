@@ -18,12 +18,7 @@ function NewRequestModal({
   const [title, setTitle] = useState("");
   const [system, setSystem] = useState(systems[0] || "Payroll Management System");
   const [requester, setRequester] = useState(defaultRequester);
-  const [businessImpact, setBusinessImpact] = useState(3);
-  const [affectedUsers, setAffectedUsers] = useState("department");
-  const [urgency, setUrgency] = useState("normal");
-  const [impactedSystems, setImpactedSystems] = useState([]);
-  const impactScore = calculateImpactScore({ businessImpact, affectedUsers, urgency });
-  const suggestedScope = getImpactScope(impactScore);
+  const [description, setDescription] = useState("");
 
   if (!isOpen) return null;
 
@@ -42,6 +37,7 @@ function NewRequestModal({
     onAdd({
       id: nextId,
       title: title.trim(),
+      description: description.trim(),
       system,
       priority: getPriorityForScope(suggestedScope),
       status: "Pending",
@@ -56,10 +52,7 @@ function NewRequestModal({
       stageHistory: [{ stage: "Submitted", occurredAt: createdAt }],
     });
     setTitle("");
-    setBusinessImpact(3);
-    setAffectedUsers("department");
-    setUrgency("normal");
-    setImpactedSystems([]);
+    setDescription("");
     onClose();
   };
 
@@ -91,6 +84,18 @@ function NewRequestModal({
               placeholder="e.g., Export monthly tax summary to CSV"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
+            />
+          </label>
+
+          <label className="filter-field">
+            <span>Feature Description *</span>
+            <textarea
+              maxLength={2000}
+              required
+              rows={4}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Describe the requested feature and the problem it should solve."
             />
           </label>
 

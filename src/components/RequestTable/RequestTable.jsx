@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useId } from "react";
 import Icon from "../Icon/Icon";
 import {
   getCurrentWorkflowStage,
@@ -25,28 +25,96 @@ function formatStageDate(value) {
     : "Date not recorded";
 }
 
+function RequestDetailsDialog({ request, onClose }) {
+  const titleId = useId();
+  const createdAt = new Date(request.createdAt);
+
+  return (
+    <div className="request-detail-backdrop" onClick={onClose}>
+      <section
+        aria-labelledby={titleId}
+        aria-modal="true"
+        className="request-detail-dialog"
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") onClose();
+        }}
+        role="dialog"
+      >
+        <header className="request-detail-header">
+          <div>
+            <p className="request-detail-id">{request.id}</p>
+            <h2 id={titleId}>{request.title}</h2>
+          </div>
+          <button
+            aria-label="Close feature details"
+            autoFocus
+            className="icon-btn"
+            onClick={onClose}
+            type="button"
+          >
+            <Icon name="close" />
+          </button>
+        </header>
+
+        <dl className="request-detail-grid">
+          <div>
+            <dt>System</dt>
+            <dd>{request.system}</dd>
+          </div>
+          <div>
+            <dt>Status</dt>
+            <dd>{request.status}</dd>
+          </div>
+          <div>
+            <dt>Priority</dt>
+            <dd>{request.priority}</dd>
+          </div>
+          <div>
+            <dt>Requested by</dt>
+            <dd>{request.requester || "Not specified"}</dd>
+          </div>
+          <div>
+            <dt>Assigned developer</dt>
+            <dd>{request.assignedDeveloper || "Unassigned"}</dd>
+          </div>
+          <div>
+            <dt>Created</dt>
+            <dd>
+              {Number.isNaN(createdAt.getTime())
+                ? "Unknown"
+                : createdAt.toLocaleString()}
+            </dd>
+          </div>
+        </dl>
+
+        <section className="request-detail-description">
+          <h3>Description</h3>
+          <p>
+            {request.description || "No description was provided for this request."}
+          </p>
+        </section>
+
+        <div className="request-detail-actions">
+          <button className="view-all" onClick={onClose} type="button">
+            Close
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
 function RequestTable({
   requests,
-  onStatusChange,
-  onAssignDeveloper,
   onDelete,
   permissions = {},
   showActions = true,
-  variant = "default",
-  developers = AVAILABLE_DEVELOPERS,
-  developerWorkloads = {},
-  now,
 }) {
   const [sortConfig, setSortConfig] = useState({ key: "createdAt", direction: "desc" });
-  const [qaRequest, setQaRequest] = useState(null);
-  const [qaChecklist, setQaChecklist] = useState({});
-  const canAssignDeveloper = permissions.canAssignDeveloper ?? true;
-  const canUpdateProgress = permissions.canUpdateProgress ?? true;
-  const canVerifyAndComplete = permissions.canVerifyAndComplete ?? true;
-  const canApproveMinorModerate = permissions.canApproveMinorModerate ?? true;
-  const canApproveMajor = permissions.canApproveMajor ?? true;
+  const [selectedRequestId, setSelectedRequestId] = useState(null);
   const canDeleteRequest = permissions.canDeleteRequest ?? true;
-  const isCompact = variant === "compact";
+  const selectedRequest = requests.find((request) => request.id === selectedRequestId);
 
   const sortedRequests = useMemo(() => {
     return [...requests].sort((a, b) => {
@@ -91,8 +159,9 @@ function RequestTable({
   }
 
   return (
-    <div className={`table-wrapper${isCompact ? " compact-request-table-wrapper" : ""}`}>
-      <table className={isCompact ? "compact-request-table" : undefined}>
+    <>
+    <div className="table-wrapper">
+      <table>
         <thead>
           {isCompact ? (
             <tr>
@@ -259,7 +328,13 @@ function RequestTable({
               <td className="mono-id">{request.id}</td>
               <td>
                 <div className="title-cell">
-                  <strong>{request.title}</strong>
+                  <button
+                    className="request-title-link"
+                    onClick={() => setSelectedRequestId(request.id)}
+                    type="button"
+                  >
+                    {request.title}
+                  </button>
                   {request.requester && <small>Requested by {request.requester}</small>}
                   {request.impactScore != null && (
                     <span className={`impact-badge ${getRequestScope(request).toLowerCase()}`}>
@@ -334,35 +409,9 @@ function RequestTable({
                 </div>
               </td>
               <td>
-                {canAssignDeveloper && onAssignDeveloper ? (
-                  <select
-                    aria-label={`Assign developer for ${request.id}`}
-                    className="assign-select"
-                    value={request.assignedDeveloper || ""}
-                    disabled={
-                      request.status === "Completed" ||
-                      (request.status === "Pending" &&
-                        request.impactScore != null &&
-                        !request.assignedDeveloper)
-                    }
-                    onChange={(e) => onAssignDeveloper(request.id, e.target.value)}
-                  >
-                    <option value="">Unassigned</option>
-                    {developers.map((developer) => {
-                      const activeCount = developerWorkloads[developer] || 0;
-                      return (
-                        <option key={developer} value={developer}>
-                          {developer} ({activeCount} active
-                          {activeCount >= MAX_ACTIVE_TASKS_PER_DEVELOPER ? " - Heavy Load" : ""})
-                        </option>
-                      );
-                    })}
-                  </select>
-                ) : (
-                  <span className="assigned-dev-label">
-                    {request.assignedDeveloper || "Unassigned"}
-                  </span>
-                )}
+                <span className="assigned-dev-label">
+                  {request.assignedDeveloper || "Unassigned"}
+                </span>
               </td>
               <td>
                 <span className={`priority ${request.priority.toLowerCase()}`}>
@@ -370,48 +419,9 @@ function RequestTable({
                 </span>
               </td>
               <td>
-                <div className="status-cell">
-                  {canUpdateProgress ? (
-                    <select
-                      aria-label={`Change status for ${request.id}`}
-                      className={`status-select ${request.status.toLowerCase().replace(" ", "-")}`}
-                      value={request.status}
-                      onChange={(e) => {
-                        if (e.target.value === "Completed") {
-                          openQaChecklist(request);
-                        } else {
-                          onStatusChange(request.id, e.target.value);
-                        }
-                      }}
-                    >
-                      <option value={request.status}>{request.status}</option>
-                      {request.status === "Pending" &&
-                        ((getRequestScope(request) === "Major" && canApproveMajor) ||
-                          (getRequestScope(request) !== "Major" && canApproveMinorModerate)) && (
-                          <option value="Approved">Approved</option>
-                        )}
-                      {request.status === "Approved" && request.assignedDeveloper && (
-                        <option value="In Progress">In Progress</option>
-                      )}
-                      {request.status === "In Progress" && <option value="In Testing">In Testing</option>}
-                      {request.status === "In Testing" && canVerifyAndComplete && (
-                        <option value="Completed">Completed</option>
-                      )}
-                    </select>
-                  ) : (
-                    <span className={`status ${request.status.toLowerCase().replace(" ", "-")}`}>
-                      {request.status}
-                    </span>
-                  )}
-                  {slaInfo && (
-                    <span
-                      className={`sla-pill${slaInfo.overdue ? " overdue" : slaInfo.dueSoon ? " due-soon" : ""}`}
-                      title={`Due ${new Date(slaInfo.dueAt).toLocaleString()}`}
-                    >
-                      {slaInfo.phase}: {slaInfo.label}
-                    </span>
-                  )}
-                </div>
+                <span className={`status ${request.status.toLowerCase().replace(" ", "-")}`}>
+                  {request.status}
+                </span>
               </td>
               <td>
                 {new Date(request.createdAt).toLocaleDateString("en", {
@@ -481,6 +491,13 @@ function RequestTable({
         </div>
       )}
     </div>
+    {selectedRequest && (
+      <RequestDetailsDialog
+        onClose={() => setSelectedRequestId(null)}
+        request={selectedRequest}
+      />
+    )}
+    </>
   );
 }
 
