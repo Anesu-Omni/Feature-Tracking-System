@@ -20,6 +20,7 @@ function Header({
   pendingAlerts = [],
   onAlertClick,
   user,
+  showProfile = true,
 }) {
   const [showNotifications, setShowNotifications] = useState(false);
 
@@ -36,10 +37,12 @@ function Header({
           <Icon name="menu" />
         </button>
 
-        <div>
-          <h1>{title}</h1>
-          <p>{subtitle}</p>
-        </div>
+        {(title || subtitle) && (
+          <div>
+            {title && <h1>{title}</h1>}
+            {subtitle && <p>{subtitle}</p>}
+          </div>
+        )}
       </div>
 
       <div className="header-right">
@@ -89,6 +92,12 @@ function Header({
                     >
                       <strong>{item.id}: {item.title}</strong>
                       <span>{item.system} • {item.status}</span>
+                      {item.slaInfo && (
+                        <span className={`notif-sla${item.slaInfo.overdue ? " overdue" : ""}`}>
+                          {item.slaInfo.overdue ? "SLA OVERDUE · " : ""}
+                          {item.slaInfo.phase}: {item.slaInfo.label}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -97,10 +106,12 @@ function Header({
           )}
         </div>
 
-        <div className="profile">
-          <div className="avatar">{getInitials(user?.fullName)}</div>
-          <span>{user?.fullName || "User"}</span>
-        </div>
+        {showProfile && (
+          <div className="profile">
+            <div className="avatar">{getInitials(user?.fullName)}</div>
+            <span>{user?.fullName || "User"}</span>
+          </div>
+        )}
       </div>
     </header>
   );

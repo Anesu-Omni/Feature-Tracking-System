@@ -152,6 +152,11 @@
   color: #53677e;
 }
 
+.notif-popover li .notif-sla.overdue {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
 .notif-empty {
   padding: 18px;
   font-size: 13px;

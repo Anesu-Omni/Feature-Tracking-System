@@ -1,14 +1,22 @@
 import Icon from "../../components/Icon/Icon";
 import RequestTable from "../../components/RequestTable/RequestTable";
+import AdminRequests from "./AdminRequests";
+import DeveloperRequests from "./DeveloperRequests";
 import { exportToCSV } from "../../utils/requestHelpers";
 import "./requests.css";
 
 function Requests({
   requests,
+  allRequests,
   permissions,
   requestView,
+  slaFilter,
+  onSlaFilterChange,
   periodLabel,
   systems,
+  developers,
+  developerWorkloads,
+  now,
   availableMonths,
   searchQuery,
   onSearchChange,
@@ -19,7 +27,64 @@ function Requests({
   onFilterChange,
   onBack,
   onDelete,
+  onProgressChange,
+  onAddComment,
+  onCreateRequest,
+  onViewReports,
 }) {
+  if (permissions.isDev) {
+    return (
+      <DeveloperRequests
+        requests={requests}
+        allRequests={allRequests}
+        requestView={requestView}
+        onFilterChange={onFilterChange}
+        periodLabel={periodLabel}
+        availableMonths={availableMonths}
+        monthFilter={monthFilter}
+        onMonthChange={onMonthChange}
+        slaFilter={slaFilter}
+        onSlaFilterChange={onSlaFilterChange}
+        permissions={permissions}
+        onStatusChange={onStatusChange}
+        onProgressChange={onProgressChange}
+        onAddComment={onAddComment}
+        now={now}
+      />
+    );
+  }
+
+  if (permissions.canViewAllRequests) {
+    return (
+      <AdminRequests
+        requests={requests}
+        allRequests={allRequests}
+        permissions={permissions}
+        requestView={requestView}
+        periodLabel={periodLabel}
+        systems={systems}
+        developers={developers}
+        developerWorkloads={developerWorkloads}
+        now={now}
+        availableMonths={availableMonths}
+        searchQuery={searchQuery}
+        onSearchChange={onSearchChange}
+        monthFilter={monthFilter}
+        onMonthChange={onMonthChange}
+        systemFilter={systemFilter}
+        onSystemChange={onSystemChange}
+        onFilterChange={onFilterChange}
+        slaFilter={slaFilter}
+        onSlaFilterChange={onSlaFilterChange}
+        onStatusChange={onStatusChange}
+        onAssignDeveloper={onAssignDeveloper}
+        onDelete={onDelete}
+        onCreateRequest={onCreateRequest}
+        onViewReports={onViewReports}
+      />
+    );
+  }
+
   return (
     <section className="content-card all-requests-section">
       <div className="section-header">
@@ -44,7 +109,7 @@ function Requests({
         </div>
       </div>
 
-      <div className="request-filters five-col">
+      <div className="request-filters six-col">
         <label className="filter-field" htmlFor="searchFilter">
           <span>Search</span>
           <div className="search-input-wrap">
@@ -92,6 +157,7 @@ function Requests({
           >
             <option value="All">All statuses</option>
             <option value="Pending">Pending</option>
+            <option value="Approved">Approved</option>
             <option value="In Progress">In Progress</option>
             <option value="In Testing">In Testing</option>
             <option value="Completed">Completed</option>
@@ -109,6 +175,18 @@ function Requests({
             <option value="High">High</option>
             <option value="Medium">Medium</option>
             <option value="Low">Low</option>
+          </select>
+        </label>
+
+        <label className="filter-field" htmlFor="slaFilterRequests">
+          <span>SLA</span>
+          <select
+            id="slaFilterRequests"
+            value={slaFilter}
+            onChange={(e) => onSlaFilterChange(e.target.value)}
+          >
+            <option value="All">All deadlines</option>
+            <option value="Overdue">Overdue only</option>
           </select>
         </label>
       </div>

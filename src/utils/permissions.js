@@ -15,27 +15,28 @@ export function getPermissions(user) {
   const isSupervisor = effectiveRole === "supervisor";
   const isLeader = effectiveRole === "project leader";
   const isDev = effectiveRole === "developer";
+  const isReadOnlyOversight = isPM || isSupervisor;
 
   return {
     isPM,
     isSupervisor,
     isLeader,
     isDev,
-    isReadOnlyOversight: isPM,
+    isReadOnlyOversight,
     canViewRequests: isPM || isSupervisor || isLeader || isDev,
-    canViewAllRequests: isPM || isSupervisor || isLeader,
+    canViewAllRequests: isReadOnlyOversight || isLeader,
     canViewSystems: true,
-    canViewUsers: isPM || isSupervisor || isLeader,
-    canViewReports: isPM || isSupervisor || isLeader,
-    canViewSettings: isSupervisor || isLeader,
-    canCreateRequest: isSupervisor || isLeader || isDev,
-    canApproveMinorModerate: isSupervisor || isLeader,
-    canApproveMajor: isSupervisor,
-    canAssignDeveloper: isSupervisor || isLeader,
-    canUpdateProgress: isSupervisor || isLeader || isDev,
-    canVerifyAndComplete: isSupervisor,
-    canDeleteRequest: isSupervisor,
-    canManageSystems: isSupervisor,
-    canManageUsers: isSupervisor,
+    canViewUsers: isReadOnlyOversight || isLeader,
+    canViewReports: isReadOnlyOversight || isLeader,
+    canViewSettings: isLeader,
+    canCreateRequest: isLeader || isDev,
+    canApproveMinorModerate: isLeader,
+    canApproveMajor: isLeader,
+    canAssignDeveloper: isLeader,
+    canUpdateProgress: isLeader || isDev,
+    canVerifyAndComplete: isLeader,
+    canDeleteRequest: false,
+    canManageSystems: false,
+    canManageUsers: false,
   };
 }

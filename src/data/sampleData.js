@@ -1,5 +1,19 @@
 export const STORAGE_KEY = "fts_requests_v3";
 
+export const AVAILABLE_DEVELOPERS = [
+  "Hellington Vunganayi",
+  "Eunice",
+  "Tension",
+  "Remedy",
+  "Collins",
+  "McDonald",
+  "Ashell",
+  "Kundai",
+  "Tino",
+  "Donald",
+  "Mutsa",
+];
+
 export const AVAILABLE_SYSTEMS = [
   "Payroll Management System",
   "HR Management System",
