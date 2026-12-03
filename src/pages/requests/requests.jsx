@@ -27,6 +27,8 @@ function Requests({
   onFilterChange,
   onBack,
   onDelete,
+  onStatusChange,
+  onAssignDeveloper,
   onProgressChange,
   onAddComment,
   onCreateRequest,
